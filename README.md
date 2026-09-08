@@ -13,13 +13,15 @@ and its copyright notice is retained in [LICENSE](LICENSE).
 | `main.py`, `train.sh`, `run_experiment.sh`, `eval_checkpoint.sh` | Training and evaluation entrypoints |
 | `model/`, `dataset/`, `callbacks/` | Model, loss, data, and callback implementations |
 | `config.yaml`, `experiments/`, `tuning/` | Reproducible configurations and experiment plans, including historical versions |
-| `scripts/` | Experiment runners and research analysis utilities; see [scripts/README.md](scripts/README.md) |
+| `scripts/` | Training, tuning, evaluation, and shared statistics tools; see [scripts/README.md](scripts/README.md) |
 | `tests/` | Regression tests |
 | `artifacts/backbone.json` | Pinned backbone metadata; weight files stay local |
 | `requirements.in`, `requirements.txt`, `environment.yml`, `Dockerfile` | Environment specifications |
 
 Datasets, checkpoints, logs, `reports/` (including the unfinished manuscript),
-and `local_archive/` are kept on disk and excluded from Git. See
+and `local_archive/` are kept on disk and excluded from Git. Manuscript-specific
+plotting, report, and handoff scripts are also local-only; their exact paths
+are listed in `.gitignore`. See
 [docs/REPOSITORY.md](docs/REPOSITORY.md) for the retention policy and commands to
 start a fresh repository without importing the fork's commit history.
 

@@ -4,8 +4,13 @@
 
 - Keep training/evaluation code, tests, configuration, dependency locks, and
   backbone metadata in Git.
-- Keep all experiment-plan versions and analysis scripts at their current
-  paths so existing commands and imports continue to work.
+- Keep experiment-plan versions and their training/evaluation dependencies in
+  Git. In particular, HPO v7 dynamically imports v6 and the tuner uses both
+  tail-objective callback versions.
+- Keep manuscript analysis, figures, report/handoff utilities, their dedicated
+  tests, and the two root-level manual backbone exporters at their current
+  paths locally, excluded from Git. `.gitignore` lists exact filenames so new,
+  unrelated source files are not silently excluded.
 - Keep datasets, checkpoints, caches, logs, prediction arrays, local
   environments, and credentials on disk, outside Git.
 - Keep the entire `reports/` tree local while the manuscript is unfinished.
@@ -26,6 +31,41 @@ describe CheXFusion, not results claimed for this work in progress.
 explicitly excludes ignored tracked files as well, including the old `.idea/`
 entries. It also skips missing files and excludes `.git` history. It never
 modifies the original repository's index, branches, remotes, or files.
+
+## Apply exclusions to an already-pushed repository
+
+The initial 182-file source export retained manuscript utilities too broadly.
+The narrower policy keeps training, tuning, evaluation, their tests/configs,
+and shared statistics, while preserving manuscript utilities locally.
+
+After copying the updated ignore rules and documentation into `CXR-LT`, review
+the tracked files now matching the rules, then untrack only those files:
+
+```bash
+git ls-files -ci --exclude-standard
+git ls-files -ci --exclude-standard -z | xargs -0 -r git rm --cached --
+git add .gitignore .dockerignore README.md scripts/README.md docs/REPOSITORY.md
+git diff --cached --stat
+git diff --cached --check
+git commit -m "Keep manuscript utilities local and narrow repository contents"
+git push origin main
+```
+
+`git rm --cached` removes index entries and leaves the working files on disk.
+No force push is needed. The files remain in earlier commits; this cleanup
+narrows the latest tree and does not rewrite published history.
+
+### Validation of the narrower snapshot
+
+The snapshot contains 108 files, with no retained Python imports or explicit
+source/config paths referencing the 74 newly excluded files. Runtime source,
+configuration, and retained tests are byte-identical to the initial export.
+
+Of 226 tests run against the snapshot, 220 passed. Six failed because they
+require local inputs already excluded by the initial policy: `train.csv`,
+`development.csv`, or hashed baseline results under `save/`. Those tests need
+the original research data/results provisioned locally; a source-only clone
+does not include them. No model training run was used to validate this cleanup.
 
 ## Start a separate repository
 
