@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "model_name": "convnext_small.fb_in22k_ft_in1k",
+  "repository": "timm/convnext_small.fb_in22k_ft_in1k",
+  "revision": "fe6b358aa409414cdb522ae3d43a2c9922f7cc1b",
+  "filename": "model.safetensors",
+  "sha256": "2457488bec2ffcb2061b9e3fdd63360114549615e3e35ef6dc5c5efe549cbbc9"
+}

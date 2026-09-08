@@ -1,0 +1,42 @@
+schema_version: 1
+
+# Stage 1D: APL negative/positive focusing grid. Epsilon and clipping are a
+# later validation-only refinement block.
+study:
+  name: ml4h26-b20-comic-apl-loss1-v1
+  strategy: grid
+  max_grid_size: 6
+  state_dir: save/orchestration/tuning/ml4h26
+
+metric:
+  name: val_map_macro
+  mode: max
+
+successive_halving:
+  budgets: [3, 6, 12, 20]
+  reduction_factor: 3
+
+fixed_parameters:
+  data.dataloader_init_args.batch_size: 20
+  trainer.accumulate_grad_batches: 1
+  model.total_steps: 238020
+  model.lr: 3.0e-5
+  model.weight_decay: 1.0e-4
+  model.warmup_ratio: 0.03
+  model.lambda_m: 1.0
+  model.lambda_b: 1.0
+  model.htb_gamma: 2.0
+  model.loss_kwargs.clip: 0.05
+  model.loss_kwargs.epsilon_pos: 1.0
+  model.loss_kwargs.epsilon_pos_pow: -2.5
+
+# Full 3 x 2 Cartesian grid; (gamma_neg=4, gamma_pos=0) is the incumbent.
+parameters:
+  model.loss_kwargs.gamma_neg:
+    type: choice
+    values: [2.0, 4.0, 6.0]
+    when: {model: comic-s, loss: apl}
+  model.loss_kwargs.gamma_pos:
+    type: choice
+    values: [0.0, 1.0]
+    when: {model: comic-s, loss: apl}

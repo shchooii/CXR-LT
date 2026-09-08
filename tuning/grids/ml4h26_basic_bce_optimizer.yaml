@@ -1,0 +1,35 @@
+schema_version: 1
+
+# Stage 1A: optimizer calibration for the Basic+BCE anchor at the physical
+# batch selected by the RTX 6000 Ada memory/throughput probe.
+study:
+  name: ml4h26-b20-basic-bce-optimizer-v1
+  strategy: grid
+  max_grid_size: 9
+  state_dir: save/orchestration/tuning/ml4h26
+
+metric:
+  name: val_map_macro
+  mode: max
+
+successive_halving:
+  budgets: [3, 6, 12, 20]
+  reduction_factor: 3
+
+fixed_parameters:
+  data.dataloader_init_args.batch_size: 20
+  trainer.accumulate_grad_batches: 1
+  model.total_steps: 238020
+  model.warmup_ratio: 0.03
+
+# Full 3 x 3 Cartesian grid. The old effective-batch-8 learning rate (3e-5)
+# remains an explicit incumbent; larger values cover the batch-20 regime.
+parameters:
+  model.lr:
+    type: choice
+    values: [3.0e-5, 6.0e-5, 1.0e-4]
+    when: {model: basic, loss: bce}
+  model.weight_decay:
+    type: choice
+    values: [1.0e-5, 1.0e-4, 1.0e-3]
+    when: {model: basic, loss: bce}

@@ -1,0 +1,65 @@
+schema_version: 1
+
+# All paths are resolved from the repository root, not the caller's cwd.
+launcher: run_experiment.sh
+state_dir: save/orchestration/matrix
+gpus: ["0"]
+identity_paths:
+  - config.yaml
+  - requirements.in
+  - requirements.txt
+  - environment.yml
+  - Dockerfile
+  - run_experiment.sh
+  - main.py
+  - model
+  - dataset
+  - callbacks
+  - scripts/check_environment.py
+  - scripts/prepare_backbone.py
+  - scripts/run_manifest.py
+  - artifacts/backbone.json
+
+# These are the only maintained model variants.  The old three-backbone
+# ``comic`` variant is intentionally absent.
+models:
+  - basic
+  - comic-s
+
+losses:
+  - bce
+  - hill
+  - focal
+  - cb
+  - db
+  - asl
+  - apl
+  - ral
+  - mfm
+  - pgl
+  - dr
+
+stages:
+  smoke:
+    protocol_tag: matrix-smoke
+    seeds: [2026]
+    auto_test: false
+    extra_args:
+      - --trainer.fast_dev_run=true
+      - --trainer.accumulate_grad_batches=1
+      - --data.dataloader_init_args.batch_size=1
+
+  sweep:
+    protocol_tag: matrix-sweep
+    seeds: [42]
+    auto_test: false
+    extra_args: []
+
+  # Final always requires one or more explicit --pair MODEL:LOSS selections.
+  # Even though auto_test is requested here, it is enabled only when the
+  # operator also passes run_matrix.py's explicit --allow-test flag.
+  final:
+    protocol_tag: matrix-final
+    seeds: [42, 3407, 9137]
+    auto_test: true
+    extra_args: []

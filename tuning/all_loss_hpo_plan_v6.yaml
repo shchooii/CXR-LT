@@ -1,0 +1,142 @@
+schema_version: 1
+
+campaign:
+  name: cxrlt-all-loss-grid-v6
+  deadline_kst: '2026-09-03T23:59:59+09:00'
+  seed: 42
+  metric: {name: val_map_macro, mode: max}
+  candidate_scope: variants_only
+
+# This is a single-rung early-stopping campaign. The reduction factor remains
+# present only because tune.py validates the successive-halving schema; with
+# one budget there is no ranking, promotion, or checkpoint continuation.
+successive_halving:
+  budgets: [20]
+  reduction_factor: 3
+
+early_stopping:
+  enabled: true
+  patience: 3
+  min_delta: 0.0001
+  check_finite: true
+  reset_on_promotion: false
+
+# Keep the approved batch-20/GA1 optimizer and compute schedule unchanged.
+fixed_parameters:
+  data.dataloader_init_args.batch_size: 20
+  trainer.accumulate_grad_batches: 1
+  model.total_steps: 238020
+  model.lr: 3.0e-5
+  model.weight_decay: 1.0e-4
+  model.warmup_ratio: 0.03
+
+comic_s_fixed_parameters:
+  model.lambda_m: 1.0
+  model.lambda_b: 1.0
+  model.htb_gamma: 2.0
+
+# `default` is retained only as a locked reference for validating the original
+# search axes. It is never emitted as a v6 candidate. Across two models the
+# variant rows below produce exactly 76 fresh arms and zero default centers.
+losses:
+  bce:
+    default: {model.lr: 3.0e-5, model.weight_decay: 1.0e-4}
+    variants:
+      - {model.lr: 1.0e-5, model.weight_decay: 1.0e-5}
+      - {model.lr: 1.0e-5, model.weight_decay: 1.0e-3}
+      - {model.lr: 1.0e-4, model.weight_decay: 1.0e-5}
+      - {model.lr: 1.0e-4, model.weight_decay: 1.0e-3}
+
+  hill:
+    default: {model.loss_kwargs.lamb: 1.5, model.loss_kwargs.margin: 1.0, model.loss_kwargs.gamma: 2.0}
+    fixed: {model.loss_kwargs.margin: 1.0}
+    variants:
+      - {model.loss_kwargs.lamb: 1.0, model.loss_kwargs.gamma: 1.0}
+      - {model.loss_kwargs.lamb: 1.0, model.loss_kwargs.gamma: 3.0}
+      - {model.loss_kwargs.lamb: 2.0, model.loss_kwargs.gamma: 1.0}
+      - {model.loss_kwargs.lamb: 2.0, model.loss_kwargs.gamma: 3.0}
+
+  focal:
+    default: {model.loss_kwargs.gamma: 2.0}
+    variants:
+      - {model.loss_kwargs.gamma: 1.0}
+      - {model.loss_kwargs.gamma: 3.0}
+
+  asl:
+    default: {model.loss_kwargs.gamma_neg: 4.0, model.loss_kwargs.gamma_pos: 1.0, model.loss_kwargs.clip: 0.05}
+    fixed: {model.loss_kwargs.clip: 0.05}
+    variants:
+      - {model.loss_kwargs.gamma_neg: 2.0, model.loss_kwargs.gamma_pos: 0.0}
+      - {model.loss_kwargs.gamma_neg: 2.0, model.loss_kwargs.gamma_pos: 1.0}
+      - {model.loss_kwargs.gamma_neg: 6.0, model.loss_kwargs.gamma_pos: 0.0}
+      - {model.loss_kwargs.gamma_neg: 6.0, model.loss_kwargs.gamma_pos: 1.0}
+
+  apl:
+    default: {model.loss_kwargs.gamma_neg: 4.0, model.loss_kwargs.epsilon_pos: 1.0}
+    fixed:
+      model.loss_kwargs.gamma_pos: 0.0
+      model.loss_kwargs.clip: 0.05
+      model.loss_kwargs.epsilon_pos_pow: -2.5
+    variants:
+      - {model.loss_kwargs.gamma_neg: 2.0, model.loss_kwargs.epsilon_pos: 0.5}
+      - {model.loss_kwargs.gamma_neg: 2.0, model.loss_kwargs.epsilon_pos: 2.0}
+      - {model.loss_kwargs.gamma_neg: 6.0, model.loss_kwargs.epsilon_pos: 0.5}
+      - {model.loss_kwargs.gamma_neg: 6.0, model.loss_kwargs.epsilon_pos: 2.0}
+
+  ral:
+    default: {model.loss_kwargs.lamb: 1.5, model.loss_kwargs.gamma_neg: 4.0}
+    fixed:
+      model.loss_kwargs.gamma_pos: 0.0
+      model.loss_kwargs.clip: 0.05
+      model.loss_kwargs.epsilon_pos: 1.0
+      model.loss_kwargs.epsilon_pos_pow: -2.5
+    variants:
+      - {model.loss_kwargs.lamb: 1.0, model.loss_kwargs.gamma_neg: 2.0}
+      - {model.loss_kwargs.lamb: 1.0, model.loss_kwargs.gamma_neg: 6.0}
+      - {model.loss_kwargs.lamb: 2.0, model.loss_kwargs.gamma_neg: 2.0}
+      - {model.loss_kwargs.lamb: 2.0, model.loss_kwargs.gamma_neg: 6.0}
+
+  mfm:
+    default: {model.loss_kwargs.gamma_neg: 4.0, model.loss_kwargs.gamma_pos: 0.0, model.loss_kwargs.clip: 0.05}
+    fixed: {model.loss_kwargs.clip: 0.05}
+    variants:
+      - {model.loss_kwargs.gamma_neg: 2.0, model.loss_kwargs.gamma_pos: 0.0}
+      - {model.loss_kwargs.gamma_neg: 2.0, model.loss_kwargs.gamma_pos: 1.0}
+      - {model.loss_kwargs.gamma_neg: 6.0, model.loss_kwargs.gamma_pos: 0.0}
+      - {model.loss_kwargs.gamma_neg: 6.0, model.loss_kwargs.gamma_pos: 1.0}
+
+  cb:
+    default: {model.loss_kwargs.beta: 0.9999}
+    variants:
+      - {model.loss_kwargs.beta: 0.99}
+      - {model.loss_kwargs.beta: 0.999}
+
+  db:
+    default: {model.loss_kwargs.map_alpha: 0.1, model.loss_kwargs.neg_scale: 2.0}
+    fixed:
+      model.loss_kwargs.map_beta: 10.0
+      model.loss_kwargs.focal_gamma: 2.0
+    variants:
+      - {model.loss_kwargs.map_alpha: 0.05, model.loss_kwargs.neg_scale: 1.0}
+      - {model.loss_kwargs.map_alpha: 0.05, model.loss_kwargs.neg_scale: 4.0}
+      - {model.loss_kwargs.map_alpha: 0.2, model.loss_kwargs.neg_scale: 1.0}
+      - {model.loss_kwargs.map_alpha: 0.2, model.loss_kwargs.neg_scale: 4.0}
+
+  pgl:
+    default: {model.loss_kwargs.positive_logit_scale: 2.0, model.loss_kwargs.negative_logit_scale: 4.0, model.loss_kwargs.group_fraction: 0.3}
+    fixed:
+      model.loss_kwargs.map_alpha: 0.1
+      model.loss_kwargs.map_beta: 10.0
+      model.loss_kwargs.focal_gamma: 2.0
+      model.loss_kwargs.neg_scale: 2.0
+    variants:
+      - {model.loss_kwargs.positive_logit_scale: 1.0, model.loss_kwargs.negative_logit_scale: 2.0, model.loss_kwargs.group_fraction: 0.2}
+      - {model.loss_kwargs.positive_logit_scale: 1.0, model.loss_kwargs.negative_logit_scale: 2.0, model.loss_kwargs.group_fraction: 0.4}
+      - {model.loss_kwargs.positive_logit_scale: 3.0, model.loss_kwargs.negative_logit_scale: 6.0, model.loss_kwargs.group_fraction: 0.2}
+      - {model.loss_kwargs.positive_logit_scale: 3.0, model.loss_kwargs.negative_logit_scale: 6.0, model.loss_kwargs.group_fraction: 0.4}
+
+  dr:
+    default: {model.loss_kwargs.gamma1: 5.0, model.loss_kwargs.gamma2: 10.0}
+    variants:
+      - {model.loss_kwargs.gamma1: 2.5, model.loss_kwargs.gamma2: 5.0}
+      - {model.loss_kwargs.gamma1: 7.5, model.loss_kwargs.gamma2: 15.0}

@@ -1,0 +1,51 @@
+schema_version: 1
+study:
+  name: ml4h26-tail-w1-basic-bce-optimizer-v1
+  strategy: grid
+  max_grid_size: 9
+  state_dir: save/orchestration/tuning/ml4h26-tail
+metric:
+  name: val_tail_head_constrained
+  mode: max
+selection_policy:
+  type: constrained_tail_v1
+  objective_metric: val_tail_map
+  constraint_metric: val_head_map
+  scalar_metric: val_tail_head_constrained
+  mode: max
+  head_baseline: 0.60345608
+  head_margin: 0.01
+  head_floor: 0.59345608
+  fallback: min_head_violation
+  valid_classes_metric: val_tail_valid_ap_classes
+  expected_valid_classes: 8
+  sensitivity_margins: [0.0, 0.005, 0.01]
+  baseline_source:
+    path: save/cxrlt-v2/basic/bce/protocol_matrix-sweep-src4a6cb2df53/trial_c398beb0b708/seed_42/summary.json
+    sha256: 1fd41aa392f41d087e66ae50603d5adfaf9c8630670aa29f28038dc448cb44e7
+    manifest_path: save/cxrlt-v2/basic/bce/protocol_matrix-sweep-src4a6cb2df53/trial_c398beb0b708/seed_42/manifest.json
+    manifest_sha256: 192b200fe113e89fd6376197aa8a90075672acc41b30faa10d3433a5f9517eee
+    split: validation
+    monitor: val_map_macro
+    metric: val_head_map
+    model: basic
+    loss: bce
+    seed: 42
+  callback_sha256: 4eb4caab297db67d308caf2b9a685864ce4d3483c4e54161890cb651382c2ff6
+successive_halving:
+  budgets: [3, 6, 12, 20]
+  reduction_factor: 3
+fixed_parameters:
+  data.dataloader_init_args.batch_size: 20
+  trainer.accumulate_grad_batches: 1
+  model.total_steps: 238020
+  model.warmup_ratio: 0.03
+parameters:
+  model.lr:
+    type: choice
+    values: [3.0e-5, 6.0e-5, 1.0e-4]
+    when: {model: basic, loss: bce}
+  model.weight_decay:
+    type: choice
+    values: [1.0e-5, 1.0e-4, 1.0e-3]
+    when: {model: basic, loss: bce}

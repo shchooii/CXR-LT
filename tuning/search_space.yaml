@@ -1,0 +1,122 @@
+schema_version: 1
+
+study:
+  name: cxrlt-hparam-v1
+  sampler_seed: 20260812
+  candidates: 9
+  state_dir: save/orchestration/tuning
+
+metric:
+  name: val_map_macro
+  mode: max
+
+successive_halving:
+  budgets: [3, 8, 20]
+  reduction_factor: 3
+
+# Parameter names are passed to LightningCLI unchanged as --NAME=VALUE.
+# ``when`` is evaluated before sampling, so a candidate never receives an
+# argument belonging to another model or loss implementation.
+parameters:
+  model.lr:
+    type: loguniform
+    low: 1.0e-5
+    high: 1.0e-4
+  model.weight_decay:
+    type: loguniform
+    low: 1.0e-6
+    high: 1.0e-3
+  model.warmup_ratio:
+    type: choice
+    values: [0.0, 0.03, 0.05, 0.1]
+
+  model.lambda_m:
+    type: choice
+    values: [0.25, 0.5, 1.0, 2.0, 4.0]
+    when: {model: comic-s}
+  model.lambda_b:
+    type: choice
+    values: [1.0]
+    when: {model: comic-s}
+  model.htb_gamma:
+    type: choice
+    values: [1.0, 2.0, 3.0]
+    when: {model: comic-s}
+
+  model.loss_kwargs.lamb:
+    type: choice
+    values: [1.0, 1.5, 2.0]
+    when: {loss: [hill, ral]}
+  model.loss_kwargs.margin:
+    type: choice
+    values: [0.5, 1.0, 1.5]
+    when: {loss: hill}
+  model.loss_kwargs.gamma:
+    type: choice
+    values: [1.0, 2.0, 3.0]
+    when: {loss: [hill, focal]}
+
+  model.loss_kwargs.gamma_neg:
+    type: choice
+    values: [2.0, 4.0, 6.0]
+    when: {loss: [asl, apl, ral, mfm]}
+  model.loss_kwargs.gamma_pos:
+    type: choice
+    values: [0.0, 1.0]
+    when: {loss: [asl, apl, ral, mfm]}
+  model.loss_kwargs.clip:
+    type: choice
+    values: [0.0, 0.05, 0.1]
+    when: {loss: [asl, apl, ral, mfm]}
+  model.loss_kwargs.epsilon_pos:
+    type: choice
+    values: [0.5, 1.0, 2.0]
+    when: {loss: [apl, ral]}
+  model.loss_kwargs.epsilon_pos_pow:
+    type: choice
+    values: [-3.0, -2.5, -2.0]
+    when: {loss: [apl, ral]}
+
+  model.loss_kwargs.beta:
+    type: choice
+    values: [0.99, 0.999, 0.9999]
+    when: {loss: cb}
+
+  model.loss_kwargs.map_alpha:
+    type: choice
+    values: [0.05, 0.1, 0.2]
+    when: {loss: [db, pgl]}
+  model.loss_kwargs.map_beta:
+    type: choice
+    values: [5.0, 10.0, 20.0]
+    when: {loss: [db, pgl]}
+  model.loss_kwargs.focal_gamma:
+    type: choice
+    values: [1.0, 2.0, 3.0]
+    when: {loss: [db, pgl]}
+  model.loss_kwargs.neg_scale:
+    type: choice
+    values: [1.0, 2.0, 4.0]
+    when: {loss: [db, pgl]}
+
+  model.loss_kwargs.positive_logit_scale:
+    type: choice
+    values: [1.0, 2.0, 3.0]
+    when: {loss: pgl}
+  model.loss_kwargs.negative_logit_scale:
+    type: choice
+    values: [2.0, 4.0, 6.0]
+    when: {loss: pgl}
+  model.loss_kwargs.group_fraction:
+    type: choice
+    values: [0.2, 0.3, 0.4]
+    when: {loss: pgl}
+
+  model.loss_kwargs.gamma1:
+    type: choice
+    values: [2.5, 5.0, 7.5]
+    when: {loss: dr}
+  model.loss_kwargs.gamma2:
+    type: choice
+    values: [5.0, 10.0, 15.0]
+    when: {loss: dr}

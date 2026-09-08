@@ -1,0 +1,33 @@
+schema_version: 1
+
+# Two-rung, one-candidate integration check for checkpoint continuation. This
+# is not a scientific study and must never be included in ML4H result tables.
+study:
+  name: tuner-resume-integration-smoke-v1
+  strategy: grid
+  max_grid_size: 1
+  state_dir: save/orchestration/tuning/smoke
+
+metric:
+  name: val_map_macro
+  mode: max
+
+successive_halving:
+  budgets: [1, 2]
+  reduction_factor: 3
+
+fixed_parameters:
+  data.dataloader_init_args.batch_size: 2
+  trainer.accumulate_grad_batches: 1
+  trainer.limit_train_batches: 2
+  trainer.limit_val_batches: 10
+  trainer.num_sanity_val_steps: 0
+  model.total_steps: 4
+  model.warmup_ratio: 0.0
+  model.weight_decay: 1.0e-4
+
+parameters:
+  model.lr:
+    type: choice
+    values: [3.0e-5]
+    when: {model: basic, loss: bce}

@@ -1,0 +1,37 @@
+.git
+.conda
+.venv
+__pycache__
+*.py[cod]
+*.log
+
+# Runtime data and artifacts are mounted, never baked into the environment.
+data
+save
+logs
+wandb
+lightning_logs
+export
+
+.vscode
+.idea
+.pytest_cache
+.mypy_cache
+
+# Local manuscript, handoff bundles, historical backups, and credentials.
+reports
+local_archive
+.agents
+.codex
+.env
+.env.*
+*.pem
+*.key
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.zip
+*.tar
+*.tar.gz
+*.tgz

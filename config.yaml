@@ -1,0 +1,175 @@
+seed_everything: 42
+trainer:
+  accelerator: auto
+  strategy: auto
+  devices: auto
+  num_nodes: 1
+  # RTX 6000 Ada supports BF16; unlike FP16 this avoids DR's initial
+  # GradScaler overflow/optimizer skips while keeping mixed-precision speed.
+  precision: bf16-mixed
+  # JSON callback + checkpoints are the canonical local record. Set
+  # CXR_USE_WANDB=1 in the launcher to enable W&B as an optional mirror.
+  logger: false
+  callbacks:
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: '{epoch:02d}-{val_loss:.4f}-{val_map_macro:.5f}'
+        save_top_k: 1
+        save_last: true
+        monitor: val_map_macro
+        mode: max
+    - class_path: callbacks.metrics_json_callback.JsonMetricsCallback
+      init_args:
+        monitor: val_map_macro
+        mode: max
+    # - class_path: lightning.pytorch.callbacks.StochasticWeightAveraging
+    #   init_args:
+    #     swa_lrs: 1e-2
+    - class_path: lightning.pytorch.callbacks.early_stopping.EarlyStopping
+      init_args:
+        monitor: val_map_macro
+        mode: max
+        patience: 5
+  fast_dev_run: false
+  overfit_batches: 0.0
+  # One validation per epoch makes early stopping comparable across losses.
+  val_check_interval: 1.0
+  num_sanity_val_steps: 2
+  accumulate_grad_batches: 2
+  gradient_clip_val: null
+  deterministic: true
+  benchmark: false
+  max_epochs: 20
+model:
+  lr: 3e-5
+  loss_type: bce # bce, hill, focal, asl, apl, ral, mfm, cb, db, pgl, dr
+  loss_kwargs: {}
+  weight_decay: 1e-4
+  warmup_steps: null
+  warmup_ratio: 0.03
+  # null resolves to trainer.estimated_stepping_batches, preventing cosine
+  # cycles after a stale hard-coded horizon.
+  total_steps: null
+  classes: 
+  - Atelectasis
+  - Calcification of the Aorta
+  - Cardiomegaly
+  - Consolidation
+  - Edema
+  - Emphysema
+  - Enlarged Cardiomediastinum
+  - Fibrosis
+  - Fracture
+  - Hernia
+  - Infiltration
+  - Lung Lesion
+  - Lung Opacity
+  - Mass
+  - No Finding
+  - Nodule
+  - Pleural Effusion
+  - Pleural Other
+  - Pleural Thickening
+  - Pneumomediastinum
+  - Pneumonia
+  - Pneumoperitoneum
+  - Pneumothorax
+  - Subcutaneous Emphysema
+  - Support Devices
+  - Tortuous Aorta
+  loss_init_args:
+    class_instance_nums:
+      # Counts from the seed-42 patient-disjoint training fold, not train+val.
+      - 60779
+      - 3926
+      - 68859
+      - 14402
+      - 34630
+      - 3830
+      - 27098
+      - 1068
+      - 10686
+      - 3675
+      - 9215
+      - 2243
+      - 71897
+      - 4990
+      - 37741
+      - 6873
+      - 62284
+      - 609
+      - 3036
+      - 709
+      - 43315
+      - 489
+      - 13400
+      - 2254
+      - 80292
+      - 3135
+    total_instance_num: 238006
+  timm_init_args:
+    num_classes: 26
+    model_name: convnext_small.fb_in22k_ft_in1k
+    pretrained: true
+  tune_thresholds: true
+  threshold_min: 0.05
+  threshold_max: 0.95
+  threshold_steps: 19
+data:
+  dataloader_init_args:
+    batch_size: 20
+    num_workers: 8            
+    pin_memory: true
+    persistent_workers: true 
+  datamodule_cfg: 
+    # Legacy prediction-export selector; this never augments official training.
+    predict_pseudo_label: null # null | vinbig | nih | chexpert
+    # Required for official-v2. The datamodule rejects pseudo-label training.
+    use_pseudo_label: false
+    # run_experiment.sh supplies this from the required CXR_DATA_DIR variable.
+    data_dir: null
+    train_df_path: data/cxr-lt-2023/train.csv
+    test_df_path: data/cxr-lt-2023/test.csv
+    pred_df_path: data/cxr-lt-2023/development.csv
+    resized_cache_dir: save/resized_cache
+    # vinbig_train_df_path: data/vinbig/train_processed.csv
+    # nih_train_df_path: data/nih/train_processed.csv
+    # chexpert_train_df_path: data/chexpert/train_processed.csv
+    save_dir: save
+    # Split at patient level so images/studies from one patient cannot occur
+    # in both training and validation.
+    split_group: subject_id
+    val_split: 0.1
+    seed: 42
+    size: 1024
+    classes: 
+      - Atelectasis
+      - Calcification of the Aorta
+      - Cardiomegaly
+      - Consolidation
+      - Edema
+      - Emphysema
+      - Enlarged Cardiomediastinum
+      - Fibrosis
+      - Fracture
+      - Hernia
+      - Infiltration
+      - Lung Lesion
+      - Lung Opacity
+      - Mass
+      - No Finding
+      - Nodule
+      - Pleural Effusion
+      - Pleural Other
+      - Pleural Thickening
+      - Pneumomediastinum
+      - Pneumonia
+      - Pneumoperitoneum
+      - Pneumothorax
+      - Subcutaneous Emphysema
+      - Support Devices
+      - Tortuous Aorta
+
+ckpt_path: null
+# save/attemptst202/epoch=06-val_loss=0.0007-val_ap=0.36387.ckpt
+# save/baseline01/epoch=06-val_loss=0.0601-val_ap=0.35336.ckpt

@@ -1,0 +1,60 @@
+schema_version: 1
+study:
+  name: ml4h26-tail-w1-comic-ral-primary-v1
+  strategy: grid
+  max_grid_size: 9
+  state_dir: save/orchestration/tuning/ml4h26-tail
+metric:
+  name: val_tail_head_constrained
+  mode: max
+selection_policy:
+  type: constrained_tail_v1
+  objective_metric: val_tail_map
+  constraint_metric: val_head_map
+  scalar_metric: val_tail_head_constrained
+  mode: max
+  head_baseline: 0.60256660
+  head_margin: 0.01
+  head_floor: 0.59256660
+  fallback: min_head_violation
+  valid_classes_metric: val_tail_valid_ap_classes
+  expected_valid_classes: 8
+  sensitivity_margins: [0.0, 0.005, 0.01]
+  baseline_source:
+    path: save/cxrlt-v2/comic-s/bce/protocol_matrix-sweep-src4a6cb2df53/trial_c482c30fd238/seed_42/summary.json
+    sha256: 09cbc7f9faa5cfe1e9c1da5a1b53df8760db3dcc4bd1ad814cd06ac514775d15
+    manifest_path: save/cxrlt-v2/comic-s/bce/protocol_matrix-sweep-src4a6cb2df53/trial_c482c30fd238/seed_42/manifest.json
+    manifest_sha256: 35bfcb823ac2d5df8f5e3e8363175e20f98690f94c2087719a319893273139de
+    split: validation
+    monitor: val_map_macro
+    metric: val_head_map
+    model: comic-s
+    loss: bce
+    seed: 42
+  callback_sha256: 4eb4caab297db67d308caf2b9a685864ce4d3483c4e54161890cb651382c2ff6
+successive_halving:
+  budgets: [3, 6, 12, 20]
+  reduction_factor: 3
+fixed_parameters:
+  data.dataloader_init_args.batch_size: 20
+  trainer.accumulate_grad_batches: 1
+  model.total_steps: 238020
+  model.lr: 3.0e-5
+  model.weight_decay: 1.0e-4
+  model.warmup_ratio: 0.03
+  model.lambda_m: 1.0
+  model.lambda_b: 1.0
+  model.htb_gamma: 2.0
+  model.loss_kwargs.gamma_pos: 0.0
+  model.loss_kwargs.clip: 0.05
+  model.loss_kwargs.epsilon_pos: 1.0
+  model.loss_kwargs.epsilon_pos_pow: -2.5
+parameters:
+  model.loss_kwargs.lamb:
+    type: choice
+    values: [1.0, 1.5, 2.0]
+    when: {model: comic-s, loss: ral}
+  model.loss_kwargs.gamma_neg:
+    type: choice
+    values: [2.0, 4.0, 6.0]
+    when: {model: comic-s, loss: ral}
